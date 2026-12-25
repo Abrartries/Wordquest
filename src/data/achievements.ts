@@ -1,0 +1,15 @@
+export const ACHIEVEMENTS = [
+  { id: 'first-win', name: 'First Win', description: 'Solve your first word' },
+  { id: 'first-try', name: 'First Try', description: 'Solve a word on your first guess' },
+  { id: 'no-help', name: 'No Help Needed', description: 'Solve 10 words without lifelines' },
+  { id: 'week', name: 'Week Warrior', description: 'Keep a 7-day daily streak' },
+  { id: 'month', name: 'Month Master', description: 'Keep a 30-day daily streak' },
+  { id: 'rival', name: 'Friendly Rival', description: 'Win a friend challenge' },
+  { id: 'century', name: 'Century', description: 'Play 100 games' },
+  { id: 'level-beginner', name: 'Trail Starter', description: 'Complete the Beginner level' },
+  { id: 'level-easy', name: 'Path Finder', description: 'Complete the Easy level' },
+  { id: 'level-intermediate', name: 'Bridge Crosser', description: 'Complete the Intermediate level' },
+  { id: 'level-advanced', name: 'Hill Climber', description: 'Complete the Advanced level' },
+  { id: 'level-expert', name: 'Peak Seeker', description: 'Complete the Expert level' },
+  { id: 'level-master', name: 'Quest Master', description: 'Complete the Master level' },
+];
