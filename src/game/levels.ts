@@ -8,21 +8,31 @@ export interface Level {
   maxLetters: number;
   attempts: number;
   description: string;
+  /** Guesses must use the clues already found. */
+  hard: boolean;
 }
 
 export const PUZZLES_PER_LEVEL = 10;
 export const SOLVES_TO_UNLOCK_NEXT = 7;
 
 export const LEVELS: Level[] = [
-  { id: 'beginner', name: 'Beginner', minLetters: 3, maxLetters: 4, attempts: 6, description: 'Short, everyday words' },
-  { id: 'easy', name: 'Easy', minLetters: 4, maxLetters: 5, attempts: 6, description: 'Common words' },
-  { id: 'intermediate', name: 'Intermediate', minLetters: 5, maxLetters: 6, attempts: 6, description: 'Some repeated letters' },
-  { id: 'advanced', name: 'Advanced', minLetters: 6, maxLetters: 7, attempts: 6, description: 'Less common words, more repeats' },
-  { id: 'expert', name: 'Expert', minLetters: 7, maxLetters: 8, attempts: 6, description: 'You must use the clues you find' },
-  { id: 'master', name: 'Master', minLetters: 5, maxLetters: 8, attempts: 5, description: 'Tricky words and fewer attempts' },
+  { id: 'beginner', name: 'Beginner', minLetters: 3, maxLetters: 4, attempts: 6, description: 'Short, everyday words', hard: false },
+  { id: 'easy', name: 'Easy', minLetters: 4, maxLetters: 5, attempts: 6, description: 'Common words', hard: false },
+  { id: 'intermediate', name: 'Intermediate', minLetters: 5, maxLetters: 6, attempts: 6, description: 'Some repeated letters', hard: false },
+  { id: 'advanced', name: 'Advanced', minLetters: 6, maxLetters: 7, attempts: 6, description: 'Less common words, more repeats', hard: false },
+  { id: 'expert', name: 'Expert', minLetters: 7, maxLetters: 8, attempts: 6, description: 'You must use the clues you find', hard: true },
+  { id: 'master', name: 'Master', minLetters: 5, maxLetters: 8, attempts: 5, description: 'Tricky words, fewer attempts, must use clues', hard: true },
 ];
 
 export type SolvedCounts = Record<LevelId, number>;
+
+export const levelById = (id: string | null): Level | undefined => LEVELS.find((l) => l.id === id);
+
+/** The first puzzles of a level are shorter and the last ones longer. */
+export function lettersForPuzzle(level: Level, index: number): number {
+  const lengths = level.maxLetters - level.minLetters + 1;
+  return level.minLetters + Math.floor((index * lengths) / PUZZLES_PER_LEVEL);
+}
 
 export interface LevelStatus {
   level: Level;
@@ -34,11 +44,11 @@ export interface LevelStatus {
   lockReason: string | null;
 }
 
-export function getLevelStatuses(solved: SolvedCounts): LevelStatus[] {
+export function getLevelStatuses(solved: SolvedCounts, unlockAll = false): LevelStatus[] {
   const statuses = LEVELS.map((level, index): LevelStatus => {
     const previous = LEVELS[index - 1];
     // Every earlier level must have reached the unlock target.
-    const locked = LEVELS.slice(0, index).some((l) => solved[l.id] < SOLVES_TO_UNLOCK_NEXT);
+    const locked = !unlockAll && LEVELS.slice(0, index).some((l) => solved[l.id] < SOLVES_TO_UNLOCK_NEXT);
     let lockReason: string | null = null;
     if (locked && previous) {
       const missing = SOLVES_TO_UNLOCK_NEXT - solved[previous.id];

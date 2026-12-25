@@ -1,5 +1,5 @@
 import { BookOpen, Eraser, Lightbulb } from 'lucide-react';
-import { newPlayerProgress } from '../data/storage';
+import { useGame } from './GameContext';
 
 const ITEMS = [
   { id: 'reveal', name: 'Reveal letter', short: 'Reveal', cost: 20, Icon: Lightbulb },
@@ -9,7 +9,7 @@ const ITEMS = [
 
 /** Shows the lifeline stock. Using them arrives in Phase 5. */
 export function Lifelines({ compact = false }: { compact?: boolean }) {
-  const stock = newPlayerProgress().lifelines;
+  const stock = useGame().save.progress.lifelines;
   if (compact) {
     return (
       <div className="lifeline-bar">

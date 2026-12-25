@@ -14,7 +14,7 @@ import { Settings } from './screens/Settings';
 import { Welcome } from './screens/Welcome';
 
 export function App() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   // Start each new page at the top.
   useEffect(() => {
     document.documentElement.scrollTop = 0;
@@ -27,7 +27,7 @@ export function App() {
       <Route element={<AppLayout />}>
         <Route path="/home" element={<Dashboard />} />
         <Route path="/levels" element={<Levels />} />
-        <Route path="/play" element={<Game />} />
+        <Route path="/play" element={<Game key={search} />} />
         <Route path="/results" element={<Results />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/friends" element={<Friends />} />

@@ -160,6 +160,7 @@ button, input { font: inherit; }
 .empty-icon { color: var(--teal); }
 
 /* ---------- Tiles, board, keyboard ---------- */
+.board-row .tile { font-size: clamp(1rem, calc(42vw / var(--len)), 1.6rem); }
 .tile {
   display: grid;
   place-items: center;
@@ -251,11 +252,15 @@ button, input { font: inherit; }
     column-gap: 16px;
   }
   .game-head { grid-area: head; }
-  .board-wrap { grid-area: board; width: max(150px, calc((100dvh - 110px) * 5 / 6)); }
+  .board-wrap { grid-area: board; width: min(46vw, max(150px, calc((100dvh - 110px) * var(--len) / var(--attempts)))); }
   .game .board { width: 100%; margin: 0; }
   .lifeline-bar { grid-area: lifelines; }
   .keyboard { grid-area: keys; align-self: start; }
   .key { height: 42px; }
+}
+
+@media (max-width: 359px) {
+  .lifeline-bar button svg { display: none; }
 }
 
 /* ---------- Win celebration ---------- */
@@ -299,10 +304,14 @@ button, input { font: inherit; }
 .level-body h2 { margin-bottom: 2px; }
 .level-body p { margin: 0; }
 .lock-reason { font-size: 0.9rem; font-weight: 700; margin-top: 4px !important; }
-.level-play { grid-column: 1 / -1; margin-top: 8px; }
-@media (min-width: 600px) {
-  .level { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .level-play { grid-column: auto; margin: 0; }
+.puzzles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.puzzle { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; background: var(--surface-2); border: 2px solid var(--line); color: var(--text); font-weight: 800; text-decoration: none; }
+.puzzle small { font-size: 0.66rem; color: var(--muted); font-weight: 700; }
+.puzzle.is-next { border-color: var(--gold); box-shadow: 0 3px 0 var(--gold-dark); }
+.puzzle.is-solved { background: var(--correct); border-color: var(--correct); color: #fff; }
+.puzzle.is-solved small { color: #fff; }
+@media (min-width: 700px) {
+  .puzzles { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
 
 /* ---------- Results, ranks, profile, badges, settings ---------- */
@@ -324,6 +333,14 @@ button, input { font: inherit; }
 .toggle input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
 .toggle input:checked { background: var(--correct); }
 .toggle input:checked::after { transform: translateX(22px); }
+
+.reward { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--gold); color: var(--on-gold); border-radius: 14px; padding: 10px; font-weight: 800; }
+.badge.is-earned { border-color: var(--gold); }
+.badge.is-earned .badge-icon { background: var(--gold); color: var(--on-gold); }
+.score thead th { font-size: 0.8rem; color: var(--muted); }
+.score thead th:not(:first-child) { text-align: right; }
+.block { display: block; }
+.next-up { margin: 8px 0 12px; }
 
 /* ---------- Less movement ---------- */
 :root[data-reduce-motion='true'] *, :root[data-reduce-motion='true'] *::after { animation: none !important; transition: none !important; }

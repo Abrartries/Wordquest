@@ -1,30 +1,58 @@
 import { ArrowLeft } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useGame } from '../components/GameContext';
 import { Lifelines } from '../components/Lifelines';
 import { useSettings } from '../components/SettingsContext';
 import { Board, FLIP_STEP, FLIP_TIME, Keyboard, type BoardRow } from '../components/tiles';
 import { gameStatus, keyboardStates, scoreGuess } from '../game/engine';
+import { levelById, PUZZLES_PER_LEVEL } from '../game/levels';
+import { gameKey, type Game as GameData, type Mode } from '../game/progress';
+import { solveScore, totalOf } from '../game/scoring';
 
+/** Reads which puzzle to play from the address, and turns away locked ones. */
 export function Game() {
-  const { game, status, startIfFinished, guess } = useGame();
+  const [params] = useSearchParams();
+  const { statuses, save, open } = useGame();
+  const levelId = params.get('level');
+  let mode: Mode = null;
+  let allowed = true;
+
+  if (levelId !== null) {
+    const status = statuses.find((s) => s.level.id === levelId);
+    const index = Number(params.get('puzzle') ?? '1') - 1;
+    allowed = !!status && !status.locked && Number.isInteger(index) && index >= 0 && index < PUZZLES_PER_LEVEL;
+    if (allowed) mode = { level: status!.level.id, index };
+  }
+
+  const key = gameKey(mode);
+  const level = mode?.level;
+  const index = mode?.index;
+  // Arriving here makes a new game if there is none, or the last one has ended.
+  useLayoutEffect(() => {
+    if (allowed) open(level === undefined ? null : { level, index: index! });
+  }, [allowed, level, index, open]);
+
+  if (!allowed) return <Navigate to="/levels" replace />;
+  const game = save.games[key];
+  return game ? <Play gameId={key} game={game} /> : null;
+}
+
+function Play({ gameId, game }: { gameId: string; game: GameData }) {
+  const { guess } = useGame();
   const { settings } = useSettings();
   const navigate = useNavigate();
-  const { answer, attempts, guesses } = game;
+  const { answer, attempts, guesses, mode, replay, hard } = game;
   const length = answer.length;
+  const status = gameStatus(game);
+  const level = mode ? levelById(mode.level)! : null;
 
   const [typed, setTyped] = useState('');
   const [message, setMessage] = useState('');
   const [shakeKey, setShakeKey] = useState(0);
   const [revealRow, setRevealRow] = useState<number | null>(null);
   const timer = useRef<number | undefined>(undefined);
-
-  // Arriving here after a finished game starts a new one.
-  useEffect(() => {
-    startIfFinished();
-    return () => window.clearTimeout(timer.current);
-  }, [startIfFinished]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const revealing = revealRow !== null;
   const reduceMotion = settings.reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -32,13 +60,12 @@ export function Game() {
   function press(key: string) {
     if (status !== 'playing' || revealing) return;
     if (key === 'enter') {
-      const error = guess(typed);
-      if (error) {
-        setMessage(error);
+      const outcome = guess(gameId, typed);
+      if ('error' in outcome) {
+        setMessage(outcome.error);
         setShakeKey((n) => n + 1);
         return;
       }
-      const finished = gameStatus({ ...game, guesses: [...guesses, typed] }) !== 'playing';
       setTyped('');
       setMessage('');
       setShakeKey(0);
@@ -47,7 +74,7 @@ export function Game() {
       timer.current = window.setTimeout(() => {
         setRevealRow(null);
         // Leave the last row on screen for a moment before showing the results.
-        if (finished) timer.current = window.setTimeout(() => navigate('/results'), 900);
+        if (outcome.finished) timer.current = window.setTimeout(() => navigate('/results'), 900);
       }, flipping);
     } else if (key === 'backspace') {
       setTyped((t) => t.slice(0, -1));
@@ -59,7 +86,8 @@ export function Game() {
   }
 
   // The computer keyboard works the same way as the on-screen one.
-  useEffect(() => {
+  // A layout effect updates the listener at once, so no key press sees out-of-date state.
+  useLayoutEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // Let Enter and Space work normally on a button or link chosen with the Tab key.
@@ -88,16 +116,20 @@ export function Game() {
         .join(', ')}`
     : '';
 
+  let stake = 'Practice, points not saved';
+  if (replay) stake = 'Replay, no points';
+  else if (mode && guesses.length < attempts) stake = `worth ${totalOf(solveScore(guesses.length + 1))} points`;
+
   return (
-    <div className="game">
+    <div className="game" style={{ '--len': length, '--attempts': attempts } as CSSProperties}>
       <div className="game-head">
-        <Link to="/home" className="icon-button" aria-label="Back to home">
+        <Link to={mode ? '/levels' : '/home'} className="icon-button" aria-label={mode ? 'Back to levels' : 'Back to home'}>
           <ArrowLeft size={22} aria-hidden />
         </Link>
         <div>
-          <h1 className="h2">Practice game</h1>
+          <h1 className="h2">{level ? `${level.name} ${mode!.index + 1}` : 'Practice game'}</h1>
           <p className="muted small">
-            {length} letters · {attempts} attempts
+            {length} letters{hard ? ' · use your clues' : ''} · {stake}
           </p>
         </div>
         <span className="chip">{attempts - guesses.length} left</span>

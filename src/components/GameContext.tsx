@@ -1,49 +1,51 @@
-// Holds the current game, so it survives moving between screens and reloading.
+// Connects the game rules to saving, and shares the result with every screen.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { ALLOWED_5 } from '../data/words/allowed5';
+import { isWord } from '../data/words/allowed';
 import { ANSWERS_5 } from '../data/words/answers5';
-import { loadGame, saveGame, type SavedGame } from '../data/storage';
-import { gameStatus, pickAnswer, submitGuess, type GameState, type GameStatus } from '../game/engine';
+import { LEVEL_WORDS } from '../data/words/levelWords';
+import { loadSave, storeSave } from '../data/storage';
+import { getLevelStatuses, type LevelStatus } from '../game/levels';
+import { continueTarget, openGame, playGuess, solvedCounts, type Mode, type Save } from '../game/progress';
+import { useSettings } from './SettingsContext';
 
-const ATTEMPTS = 6;
-
-function freshGame(recent: string[]): SavedGame {
-  const answer = pickAnswer(ANSWERS_5, recent);
-  return { game: { answer, attempts: ATTEMPTS, guesses: [] }, recent: [...recent, answer].slice(-200) };
-}
+const wordsFor = (mode: Mode, letters: number) => (mode ? LEVEL_WORDS[mode.level][letters] : ANSWERS_5);
 
 interface GameValue {
-  game: GameState;
-  status: GameStatus;
-  /** Starts a new game, but only if the current one has ended. */
-  startIfFinished: () => void;
-  /** Returns an error message, or null if the guess was accepted. */
-  guess: (word: string) => string | null;
+  save: Save;
+  statuses: LevelStatus[];
+  /** Where the "Continue playing" button goes. */
+  target: Mode;
+  open: (mode: Mode) => void;
+  guess: (key: string, word: string) => { error: string } | { finished: boolean };
 }
 
 const GameContext = createContext<GameValue | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [saved, setSaved] = useState<SavedGame>(() => loadGame() ?? freshGame([]));
+  const { settings } = useSettings();
+  const [save, setSave] = useState<Save>(loadSave);
+  const unlockAll = import.meta.env.MODE === 'preview' && settings.testUnlockAll;
 
-  useEffect(() => saveGame(saved), [saved]);
+  useEffect(() => storeSave(save), [save]);
 
-  const startIfFinished = useCallback(() => {
-    setSaved((old) => (gameStatus(old.game) === 'playing' ? old : freshGame(old.recent)));
-  }, []);
+  const open = useCallback((mode: Mode) => setSave((old) => openGame(old, mode, wordsFor)), []);
 
-  const guess = (word: string) => {
-    const result = submitGuess(saved.game, word, (w) => ALLOWED_5.has(w));
-    if (!result.ok) return result.error;
-    setSaved({ ...saved, game: result.game });
-    return null;
+  const guess: GameValue['guess'] = (key, word) => {
+    const outcome = playGuess(save, key, word, isWord);
+    if (!outcome.ok) return { error: outcome.error };
+    setSave(outcome.save);
+    return { finished: outcome.finished };
   };
 
-  return (
-    <GameContext.Provider value={{ game: saved.game, status: gameStatus(saved.game), startIfFinished, guess }}>
-      {children}
-    </GameContext.Provider>
-  );
+  const value: GameValue = {
+    save,
+    statuses: getLevelStatuses(solvedCounts(save.progress), unlockAll),
+    target: continueTarget(save, unlockAll),
+    open,
+    guess,
+  };
+
+  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
 
 export function useGame(): GameValue {

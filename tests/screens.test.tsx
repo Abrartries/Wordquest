@@ -42,11 +42,19 @@ describe('all 11 screens open', () => {
 });
 
 describe('navigation and controls', () => {
+  it('sends a locked level or a puzzle that does not exist back to the map', () => {
+    for (const path of ['/play?level=master&puzzle=1', '/play?level=beginner&puzzle=11', '/play?level=nope']) {
+      open(path);
+      expect(heading('Your quest map')).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it('goes from welcome to the dashboard to the game', () => {
     open('/');
     fireEvent.click(screen.getByRole('link', { name: 'Play now' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Play a 5-letter game' }));
-    expect(heading('Practice game')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Continue playing' }));
+    expect(heading('Beginner 1')).toBeTruthy();
   });
 
   it('switches leaderboard tabs', () => {

@@ -7,6 +7,8 @@ export interface GameState {
   answer: string;
   attempts: number;
   guesses: string[];
+  /** Expert and Master: every guess must use the clues already found. */
+  hard?: boolean;
 }
 
 /** Colours one guess. A letter is only coloured as many times as the answer contains it. */
@@ -45,6 +47,26 @@ export function keyboardStates(guesses: string[], answer: string): Partial<Recor
   return keys;
 }
 
+/** Explains which clue a guess ignores, or returns null if it uses them all. */
+export function missedClue(guess: string, { answer, guesses }: Pick<GameState, 'answer' | 'guesses'>): string | null {
+  for (const previous of guesses) {
+    const states = scoreGuess(previous, answer);
+    const needed: Record<string, number> = {};
+    for (let i = 0; i < previous.length; i++) {
+      if (states[i] === 'absent') continue;
+      const letter = previous[i];
+      needed[letter] = (needed[letter] ?? 0) + 1;
+      if (states[i] === 'correct' && guess[i] !== letter) return `Letter ${i + 1} must be ${letter.toUpperCase()}`;
+    }
+    for (const [letter, count] of Object.entries(needed)) {
+      if ([...guess].filter((l) => l === letter).length < count) {
+        return count === 1 ? `Your guess must use ${letter.toUpperCase()}` : `Use ${letter.toUpperCase()} ${count} times`;
+      }
+    }
+  }
+  return null;
+}
+
 export function gameStatus({ answer, attempts, guesses }: GameState): GameStatus {
   if (guesses.includes(answer)) return 'won';
   return guesses.length >= attempts ? 'lost' : 'playing';
@@ -58,6 +80,8 @@ export function submitGuess(game: GameState, raw: string, isWord: (word: string)
   if (guess.length !== game.answer.length) return { ok: false, error: 'Not enough letters' };
   // A rejected word does not use up an attempt.
   if (guess !== game.answer && !isWord(guess)) return { ok: false, error: 'Not in the word list' };
+  const missed = game.hard ? missedClue(guess, game) : null;
+  if (missed) return { ok: false, error: missed };
   return { ok: true, game: { ...game, guesses: [...game.guesses, guess] } };
 }
 

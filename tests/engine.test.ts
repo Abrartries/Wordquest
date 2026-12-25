@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ALLOWED_5 } from '../src/data/words/allowed5';
+import { isWord } from '../src/data/words/allowed';
 import { ANSWERS_5 } from '../src/data/words/answers5';
+import { LEVEL_WORDS } from '../src/data/words/levelWords';
+import { lettersForPuzzle, LEVELS } from '../src/game/levels';
 import { gameStatus, keyboardStates, pickAnswer, scoreGuess, submitGuess, type GameState } from '../src/game/engine';
 
 // Short codes: G = green (correct), Y = yellow (present), - = grey (absent).
@@ -9,7 +11,6 @@ const colours = (guess: string, answer: string) =>
     .map((s) => ({ correct: 'G', present: 'Y', absent: '-' })[s])
     .join('');
 
-const isWord = (word: string) => ALLOWED_5.has(word);
 const newGame = (answer = 'plant'): GameState => ({ answer, attempts: 6, guesses: [] });
 
 function play(game: GameState, ...words: string[]): GameState {
@@ -83,11 +84,48 @@ describe('words', () => {
   it('has many answers, all five letters, all different and all accepted as guesses', () => {
     expect(ANSWERS_5.length).toBeGreaterThan(1000);
     expect(new Set(ANSWERS_5).size).toBe(ANSWERS_5.length);
-    expect(ANSWERS_5.filter((w) => !/^[a-z]{5}$/.test(w) || !ALLOWED_5.has(w))).toEqual([]);
+    expect(ANSWERS_5.filter((w) => !/^[a-z]{5}$/.test(w) || !isWord(w))).toEqual([]);
+  });
+
+  it('has enough accepted words for every level, of the right length', () => {
+    const seen: string[] = [];
+    for (const level of LEVELS) {
+      for (let i = 0; i < 10; i++) {
+        const length = lettersForPuzzle(level, i);
+        expect(LEVEL_WORDS[level.id][length]?.length, `${level.id} ${length}`).toBeGreaterThanOrEqual(20);
+      }
+      for (const [length, words] of Object.entries(LEVEL_WORDS[level.id])) {
+        expect(words.filter((w) => w.length !== Number(length) || !isWord(w))).toEqual([]);
+        seen.push(...words);
+      }
+    }
+    expect(seen.filter((w, i) => seen.indexOf(w) !== i)).toEqual([]); // no word in two levels
   });
 
   it('does not repeat a recent answer', () => {
     expect(pickAnswer(['apple', 'plant'], ['apple'], () => 0)).toBe('plant');
     expect(pickAnswer(['apple'], ['apple'], () => 0)).toBe('apple');
+  });
+});
+
+describe('using your clues (Expert and Master)', () => {
+  const hard = (answer: string, ...guesses: string[]): GameState => ({ answer, attempts: 6, hard: true, guesses });
+
+  it('keeps green letters in place', () => {
+    expect(submitGuess(hard('plant', 'crane'), 'jumbo', isWord)).toEqual({ ok: false, error: 'Letter 3 must be A' });
+    expect(submitGuess(hard('plant', 'crane'), 'slant', isWord).ok).toBe(true);
+  });
+
+  it('requires yellow letters to be used', () => {
+    expect(submitGuess(hard('plant', 'nasty'), 'jumbo', isWord)).toEqual({ ok: false, error: 'Your guess must use N' });
+  });
+
+  it('requires repeated letters as often as they were found', () => {
+    expect(submitGuess(hard('apple', 'puppy'), 'plane', isWord)).toEqual({ ok: false, error: 'Letter 3 must be P' });
+    expect(submitGuess(hard('hello', 'llama'), 'world', isWord)).toEqual({ ok: false, error: 'Use L 2 times' });
+  });
+
+  it('does not apply to other levels', () => {
+    expect(submitGuess({ ...hard('plant', 'crane'), hard: false }, 'jumbo', isWord).ok).toBe(true);
   });
 });

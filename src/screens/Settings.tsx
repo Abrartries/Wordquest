@@ -31,6 +31,12 @@ export function Settings() {
           <Tile letter="C" state="absent" />
         </div>
       </Card>
+      {import.meta.env.MODE === 'preview' && (
+        <Card>
+          <h2>Testing only</h2>
+          <Toggle label="Open all levels" help="Lets you look at harder levels. Not part of the real game." checked={settings.testUnlockAll} onChange={(on) => update({ testUnlockAll: on })} />
+        </Card>
+      )}
       <Card>
         <h2>Sound</h2>
         <ComingSoonButton>Sound effects</ComingSoonButton>

@@ -1,7 +1,7 @@
 # Word list licences
 
-The accepted-guess list (`allowed5.ts`) combines two sources. The answers in
-`answers5.ts` were picked by hand for this game.
+The accepted-guess list (`allowed.ts`) combines two sources. The answers in
+`answers5.ts` and `levelWords.ts` were picked by hand for this game.
 
 ## 1. word-list, by Sindre Sorhus, from the atebits "Words" list
 
