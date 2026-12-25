@@ -5,6 +5,7 @@ import '@fontsource-variable/nunito';
 import '@fontsource-variable/fredoka';
 import './styles/app.css';
 import { App } from './App';
+import { GameProvider } from './components/GameContext';
 import { SettingsProvider } from './components/SettingsContext';
 
 // The single-file preview has no real web address, so it keeps the current page in memory.
@@ -14,7 +15,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Router>
       <SettingsProvider>
-        <App />
+        <GameProvider>
+          <App />
+        </GameProvider>
       </SettingsProvider>
     </Router>
   </StrictMode>,

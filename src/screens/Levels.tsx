@@ -1,7 +1,7 @@
-import { Check, Lock, Play } from 'lucide-react';
+import { Check, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Lifelines } from '../components/Lifelines';
-import { Card, PageTitle, ProgressBar } from '../components/ui';
+import { Card, ComingSoonButton, PageTitle, ProgressBar } from '../components/ui';
 import { newPlayerProgress } from '../data/storage';
 import { getLevelStatuses, lettersLabel, PUZZLES_PER_LEVEL, SOLVES_TO_UNLOCK_NEXT } from '../game/levels';
 
@@ -10,6 +10,9 @@ export function Levels() {
   return (
     <>
       <PageTitle title="Your quest map" subtitle={`Solve ${SOLVES_TO_UNLOCK_NEXT} puzzles to unlock the next level.`} />
+      <p className="notice">
+        Level puzzles are coming soon. You can <Link to="/play">play a 5-letter practice game</Link> now.
+      </p>
       <Card>
         <h2 className="h3">Your lifelines</h2>
         <Lifelines />
@@ -41,9 +44,9 @@ export function Levels() {
               )}
             </div>
             {!locked && (
-              <Link to={`/play?level=${level.id}`} className="button button-primary level-play">
-                <Play size={16} aria-hidden /> {completed ? 'Replay' : 'Play'}
-              </Link>
+              <div className="level-play">
+                <ComingSoonButton>{completed ? 'Replay' : 'Play'}</ComingSoonButton>
+              </div>
             )}
           </li>
         ))}

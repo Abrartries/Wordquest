@@ -3,13 +3,16 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
+import { GameProvider } from '../src/components/GameContext';
 import { SettingsProvider } from '../src/components/SettingsContext';
 
 const open = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <SettingsProvider>
-        <App />
+        <GameProvider>
+          <App />
+        </GameProvider>
       </SettingsProvider>
     </MemoryRouter>,
   );
@@ -25,8 +28,8 @@ describe('all 11 screens open', () => {
     ['/auth', 'Create your account'],
     ['/home', 'Your quest awaits'],
     ['/levels', 'Your quest map'],
-    ['/play', 'Beginner'],
-    ['/results', 'You got it!'],
+    ['/play', 'Practice game'],
+    ['/results', 'No finished game yet'],
     ['/leaderboard', 'Leaderboard'],
     ['/friends', 'Friends and challenges'],
     ['/profile', 'Guest'],
@@ -42,13 +45,8 @@ describe('navigation and controls', () => {
   it('goes from welcome to the dashboard to the game', () => {
     open('/');
     fireEvent.click(screen.getByRole('link', { name: 'Play now' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Continue playing' }));
-    expect(heading('Beginner')).toBeTruthy();
-  });
-
-  it('does not open a locked level from its address', () => {
-    open('/play?level=master');
-    expect(heading('Beginner')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Play a 5-letter game' }));
+    expect(heading('Practice game')).toBeTruthy();
   });
 
   it('switches leaderboard tabs', () => {

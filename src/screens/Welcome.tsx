@@ -32,7 +32,7 @@ export function Welcome() {
         {HERO.map((row, r) => (
           <div className="hero-row" key={r}>
             {row.map((t, i) => (
-              <Tile key={i} {...t} delay={(r * 4 + i) * 110} />
+              <Tile key={i} {...t} reveal delay={(r * 4 + i) * 110} />
             ))}
           </div>
         ))}

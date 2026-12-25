@@ -1,5 +1,6 @@
 // The "data manager": the only part of the app that saves or loads anything.
 // Today it uses the browser. In Phase 6 an online version replaces it.
+import type { GameState } from '../game/engine';
 import type { SolvedCounts } from '../game/levels';
 
 export interface Settings {
@@ -61,4 +62,35 @@ export function saveSettings(settings: Settings): void {
 export function winRateLabel(progress: Progress): string {
   if (progress.gamesPlayed === 0) return '–';
   return `${Math.round((progress.gamesWon / progress.gamesPlayed) * 100)}%`;
+}
+
+export interface SavedGame {
+  game: GameState;
+  /** Answers played lately, so they do not come up again soon. */
+  recent: string[];
+}
+
+const GAME_KEY = 'wordquest.game.v1';
+const isWordShaped = (value: unknown): value is string => typeof value === 'string' && /^[a-z]{5}$/.test(value);
+
+/** Returns the unfinished (or last finished) game, or null if there is none or it is damaged. */
+export function loadGame(): SavedGame | null {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(GAME_KEY) ?? 'null') as SavedGame | null;
+    const game = saved?.game;
+    if (!game || !isWordShaped(game.answer) || game.attempts !== 6) return null;
+    if (!Array.isArray(game.guesses) || game.guesses.length > 6 || !game.guesses.every(isWordShaped)) return null;
+    const recent = Array.isArray(saved.recent) ? saved.recent.filter(isWordShaped) : [];
+    return { game: { answer: game.answer, attempts: 6, guesses: game.guesses }, recent };
+  } catch {
+    return null;
+  }
+}
+
+export function saveGame(saved: SavedGame): void {
+  try {
+    window.localStorage.setItem(GAME_KEY, JSON.stringify(saved));
+  } catch {
+    // Ignore: the game lasts until the page is closed.
+  }
 }

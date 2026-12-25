@@ -1,51 +1,53 @@
-import { PartyPopper } from 'lucide-react';
+import { Frown, PartyPopper, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Board, type BoardRow } from '../components/tiles';
+import { Confetti } from '../components/Confetti';
+import { useGame } from '../components/GameContext';
+import { Board } from '../components/tiles';
 import { Card, ComingSoonButton } from '../components/ui';
-
-// A fixed example so the layout can be judged. Real results arrive in Phase 3.
-const EXAMPLE: BoardRow[] = [
-  { word: 'CRANE', states: ['absent', 'absent', 'correct', 'correct', 'absent'] },
-  { word: 'SLANT', states: ['absent', 'correct', 'correct', 'correct', 'correct'] },
-  { word: 'PLANT', states: ['correct', 'correct', 'correct', 'correct', 'correct'] },
-];
+import { scoreGuess } from '../game/engine';
 
 export function Results() {
+  const { game, status } = useGame();
+
+  if (status === 'playing') {
+    return (
+      <div className="narrow">
+        <Card className="center">
+          <div className="empty-icon" aria-hidden>
+            <Play size={40} />
+          </div>
+          <h1 className="h2">No finished game yet</h1>
+          <p className="muted">Finish a game to see your result here.</p>
+          <Link to="/play" className="button button-primary">
+            Play now
+          </Link>
+        </Card>
+      </div>
+    );
+  }
+
+  const won = status === 'won';
+  const { answer, guesses, attempts } = game;
   return (
     <div className="narrow">
-      <p className="notice">Example only. You have not played this game.</p>
+      {won && <Confetti />}
       <Card className="center">
-        <div className="celebrate" aria-hidden>
-          <PartyPopper size={48} />
+        <div className={won ? 'celebrate' : 'celebrate muted'} aria-hidden>
+          {won ? <PartyPopper size={48} /> : <Frown size={48} />}
         </div>
-        <h1>You got it!</h1>
+        <h1>{won ? 'You got it!' : 'Out of tries'}</h1>
         <p className="muted">
-          The word was <strong>PLANT</strong>
+          The word was <strong className="answer">{answer.toUpperCase()}</strong>
         </p>
-        <Board length={5} attempts={3} rows={EXAMPLE} />
-        <table className="score">
-          <caption>How the score adds up</caption>
-          <tbody>
-            <tr>
-              <th scope="row">Solved on attempt 3</th>
-              <td>60</td>
-            </tr>
-            <tr>
-              <th scope="row">Word clue used</th>
-              <td>−15</td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Points earned</th>
-              <td>45</td>
-            </tr>
-          </tfoot>
-        </table>
+        <p>{won ? `Solved on attempt ${guesses.length} of ${attempts}` : 'Have another go. A new word is waiting.'}</p>
+        <Board length={answer.length} attempts={guesses.length} rows={guesses.map((word) => ({ word, states: scoreGuess(word, answer) }))} />
+        <p className="muted small">Points are coming soon.</p>
         <div className="stack">
-          <ComingSoonButton>Next puzzle</ComingSoonButton>
+          <Link to="/play" className="button button-primary">
+            Play again
+          </Link>
           <ComingSoonButton>Share result</ComingSoonButton>
-          <Link to="/home" className="button button-primary">
+          <Link to="/home" className="button button-secondary">
             Back to home
           </Link>
         </div>

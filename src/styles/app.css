@@ -171,37 +171,107 @@ button, input { font: inherit; }
   font-weight: 700;
   color: #fff;
 }
-.tile-empty { border: 2px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); }
-.tile-correct { background: var(--correct); }
-.tile-present { background: var(--present); }
-.tile-absent { background: var(--absent); }
-.tile-correct, .tile-present, .tile-absent { animation: flip 0.55s ease both; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.2); }
-:root[data-colour-blind='true'] .tile-correct::after, :root[data-colour-blind='true'] .tile-present::after {
+.tile-empty { border: 2px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text); }
+.tile-filled { border-color: var(--muted); animation: pop 0.12s ease; }
+.tile-correct { --tile: var(--correct); }
+.tile-present { --tile: var(--present); }
+.tile-absent { --tile: var(--absent); }
+.tile-correct, .tile-present, .tile-absent { background: var(--tile); box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.2); }
+/* The colour appears at the halfway point, when the tile is edge-on. */
+.tile-reveal { animation: reveal 0.5s ease both; }
+@keyframes reveal {
+  0% { transform: rotateX(0); background: var(--surface); color: var(--text); }
+  49% { background: var(--surface); color: var(--text); }
+  50% { transform: rotateX(90deg); background: var(--tile); color: #fff; }
+  100% { transform: rotateX(0); background: var(--tile); color: #fff; }
+}
+@keyframes pop { 50% { transform: scale(1.1); } }
+.shake { animation: shake 0.4s; }
+@keyframes shake {
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+:root[data-colour-blind='true'] :is(.tile-correct, .tile-present, .key-correct, .key-present)::after {
   position: absolute;
   top: 3px;
-  right: 5px;
-  font-size: 0.6rem;
+  right: 4px;
+  font-size: 0.55rem;
 }
-:root[data-colour-blind='true'] .tile-correct::after { content: '●'; }
-:root[data-colour-blind='true'] .tile-present::after { content: '◆'; }
-@keyframes flip {
-  0% { transform: rotateX(90deg); }
-  100% { transform: rotateX(0); }
-}
+:root[data-colour-blind='true'] :is(.tile-correct, .key-correct)::after { content: '●'; }
+:root[data-colour-blind='true'] :is(.tile-present, .key-present)::after { content: '◆'; }
 .board { display: grid; gap: 6px; width: min(100%, calc(var(--len) * 58px)); margin: 0 auto 16px; }
 .board-row { display: grid; gap: 6px; grid-template-columns: repeat(var(--len), minmax(0, 1fr)); }
+
 .game { max-width: 500px; margin: 0 auto; }
-.game-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; text-align: center; }
+/* Shrink the board on short screens so the keyboard stays visible. */
+.game .board {
+  width: min(100%, calc(var(--len) * 62px), max(170px, calc((100dvh - 410px) * var(--len) / var(--attempts))));
+  margin-bottom: 10px;
+}
+.board-wrap { position: relative; }
+.toast { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2; margin: 0; padding: 8px 16px; border-radius: 12px; background: var(--text); color: var(--bg); font-weight: 800; white-space: nowrap; pointer-events: none; visibility: hidden; }
+.toast.is-visible { visibility: visible; }
+.game-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; text-align: center; }
 .game-head h1, .game-head p { margin: 0; }
 .lifelines { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .lifeline { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; background: var(--surface-2); border-radius: 14px; padding: 10px 4px; }
 .lifeline-name { font-weight: 800; font-size: 0.85rem; }
 .card .lifelines { margin-bottom: 4px; }
-.keyboard { display: flex; flex-direction: column; gap: 7px; }
+.lifeline-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; text-align: center; }
+.lifeline-bar button { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; padding: 2px 4px; border: 2px dashed var(--line); border-radius: 12px; background: none; color: var(--muted); font-size: 0.74rem; font-weight: 800; }
+.lifeline-bar button svg { flex: none; }
+.lifeline-bar span { grid-column: 1 / -1; font-size: 0.72rem; }
+.keyboard { display: flex; flex-direction: column; gap: 6px; touch-action: manipulation; }
 .key-row { display: flex; justify-content: center; gap: 4px; }
-.key { flex: 1; min-width: 0; max-width: 44px; height: 52px; border: 0; border-radius: 9px; background: var(--surface-2); color: var(--text); font-weight: 800; padding: 0; display: grid; place-items: center; }
+.key { position: relative; flex: 1; min-width: 0; max-width: 44px; height: 50px; border: 0; border-radius: 9px; background: var(--surface-2); color: var(--text); font-weight: 800; padding: 0; display: grid; place-items: center; cursor: pointer; user-select: none; }
+.key:active { transform: scale(0.94); }
 .key-wide { flex: 1.6; max-width: 68px; font-size: 0.8rem; }
-.key:disabled { opacity: 0.6; }
+.key-correct { background: var(--correct); color: #fff; }
+.key-present { background: var(--present); color: #fff; }
+.key-absent { background: var(--absent); color: #fff; opacity: 0.45; }
+@media (max-height: 620px) {
+  .key { height: 42px; }
+}
+@media (max-width: 759px) {
+  .app-playing .topbar, .app-playing .nav { display: none; }
+  .app-playing .page { padding: 8px 8px 12px; }
+  .game .board { width: min(100%, calc(var(--len) * 62px), max(170px, calc((100dvh - 330px) * var(--len) / var(--attempts)))); }
+}
+
+/* A phone held sideways: board on the left, keyboard on the right. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-playing .topbar, .app-playing .nav { display: none; }
+  .app-playing .page { padding: 8px 12px; }
+  .game {
+    max-width: 860px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'head head' 'board lifelines' 'board keys';
+    grid-template-rows: auto auto 1fr;
+    column-gap: 16px;
+  }
+  .game-head { grid-area: head; }
+  .board-wrap { grid-area: board; width: max(150px, calc((100dvh - 110px) * 5 / 6)); }
+  .game .board { width: 100%; margin: 0; }
+  .lifeline-bar { grid-area: lifelines; }
+  .keyboard { grid-area: keys; align-self: start; }
+  .key { height: 42px; }
+}
+
+/* ---------- Win celebration ---------- */
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 20; }
+.confetti span { position: absolute; top: -16px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2.6s ease-in forwards; opacity: 0; }
+@keyframes fall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift), 105vh) rotate(720deg); }
+}
+:root[data-reduce-motion='true'] .confetti { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+}
+.answer { color: var(--text); letter-spacing: 0.1em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 
 /* ---------- Welcome ---------- */
 .welcome { max-width: 560px; text-align: center; padding-top: 24px; padding-bottom: 48px; }

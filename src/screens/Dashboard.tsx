@@ -1,12 +1,15 @@
 import { CalendarDays, Flame, Swords, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DailyCountdown } from '../components/DailyCountdown';
+import { useGame } from '../components/GameContext';
 import { Card, ComingSoonButton, ProgressBar, Stat } from '../components/ui';
 import { newPlayerProgress } from '../data/storage';
 import { getLevelStatuses, PUZZLES_PER_LEVEL } from '../game/levels';
 
 export function Dashboard() {
   const progress = newPlayerProgress();
+  const { game, status } = useGame();
+  const inProgress = status === 'playing' && game.guesses.length > 0;
   const current = getLevelStatuses(progress.solved).find((s) => s.current)!;
 
   return (
@@ -30,8 +33,8 @@ export function Dashboard() {
         <p className="muted small">
           {current.solved} of {PUZZLES_PER_LEVEL} {current.level.name} puzzles solved
         </p>
-        <Link to={`/play?level=${current.level.id}`} className="button button-primary">
-          Continue playing
+        <Link to="/play" className="button button-primary">
+          {inProgress ? 'Continue your game' : 'Play a 5-letter game'}
         </Link>
       </Card>
 

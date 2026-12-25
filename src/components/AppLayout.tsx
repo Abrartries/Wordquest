@@ -1,5 +1,5 @@
 import { Home, Map, Settings, Trophy, User, Users } from 'lucide-react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Logo } from './Logo';
 
 const NAV = [
@@ -11,8 +11,10 @@ const NAV = [
 ];
 
 export function AppLayout() {
+  // On phones the game screen hides the menus so the whole keyboard fits.
+  const playing = useLocation().pathname === '/play';
   return (
-    <div className="app">
+    <div className={playing ? 'app app-playing' : 'app'}>
       <header className="topbar">
         <Link to="/home" className="logo-link">
           <Logo />

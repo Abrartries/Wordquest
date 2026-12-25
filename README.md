@@ -8,8 +8,10 @@ A word-guessing game with levels, a daily word and friend challenges.
 | --- | --- |
 | `src/screens` | One file for each of the 11 screens |
 | `src/components` | Reusable pieces: tiles, keyboard, buttons, cards, menu |
-| `src/game` | Game rules (levels, daily countdown), with no visual code |
+| `src/game` | Game rules (colouring guesses, winning, levels), with no visual code |
 | `src/data` | Saving and loading, and the list of achievements |
+| `src/data/words` | Possible answers (`answers5.ts`), accepted guesses and word list licences |
+| `scripts` | Rebuilds the accepted-guess list |
 | `src/styles/app.css` | Colours, layout and animations |
 | `tests` | Automated checks |
 
@@ -17,7 +19,7 @@ A word-guessing game with levels, a daily word and friend challenges.
 
 - [x] Phase 1: plan
 - [x] Phase 2: main interface
-- [ ] Phase 3: the guessing game
+- [x] Phase 3: the guessing game
 - [ ] Phases 4 to 10: levels and points, lifelines, accounts, leaderboards, challenges, daily word, launch
 
 ## Running it on a computer (optional)
